@@ -34,6 +34,7 @@ export default function ResultPage() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [copied, setCopied] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(true);
 
   useEffect(() => {
     const savedName =
@@ -64,7 +65,7 @@ export default function ResultPage() {
     setIsLoaded(true);
   }, [router]);
 
-  // Record score into leaderboard and trigger confetti
+  // Sync score with global API leaderboard & record entry
   useEffect(() => {
     if (!isLoaded || userAnswers.length === 0) return;
 
@@ -75,56 +76,73 @@ export default function ResultPage() {
     const score = correctCount * 5; // Out of 100
     const percentage = Math.round((correctCount / totalQuestions) * 100);
 
-    // Read existing leaderboard and filter out test names ("Şeyma", "Tuanna")
-    const existingLeaderboardStr = localStorage.getItem("tuanna_quiz_leaderboard");
-    let currentLeaderboard: LeaderboardEntry[] = [];
-    if (existingLeaderboardStr) {
-      try {
-        const parsed = JSON.parse(existingLeaderboardStr);
-        if (Array.isArray(parsed)) {
-          currentLeaderboard = parsed.filter((entry) => {
-            const lowerName = (entry.fullName || "").toLowerCase();
-            return (
-              !lowerName.includes("şeyma") &&
-              !lowerName.includes("seyma") &&
-              !lowerName.includes("tuanna")
-            );
-          });
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    // Check if this current session attempt was already added to prevent duplicates on refresh
     const sessionKey = `saved_score_${fullName}_${userAnswers.join(",")}`;
     const alreadySaved = sessionStorage.getItem(sessionKey);
+    const dateFormatted = new Date().toLocaleDateString("tr-TR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
 
-    if (!alreadySaved) {
-      const newEntry: LeaderboardEntry = {
-        id: Date.now().toString(),
-        fullName,
-        score,
-        correctCount,
-        percentage,
-        date: new Date().toLocaleDateString("tr-TR", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-      };
+    const syncGlobalLeaderboard = async () => {
+      setIsLoadingLeaderboard(true);
+      try {
+        if (!alreadySaved) {
+          // Post score to Global Leaderboard API
+          const response = await fetch("/api/leaderboard", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              fullName,
+              score,
+              correctCount,
+              percentage,
+              date: dateFormatted,
+            }),
+          });
+          const data = await response.json();
+          if (data.success && Array.isArray(data.leaderboard)) {
+            setLeaderboard(data.leaderboard);
+            localStorage.setItem(
+              "tuanna_quiz_leaderboard",
+              JSON.stringify(data.leaderboard)
+            );
+            sessionStorage.setItem(sessionKey, "true");
+          }
+        } else {
+          // Fetch existing Global Leaderboard
+          const response = await fetch("/api/leaderboard");
+          const data = await response.json();
+          if (data.success && Array.isArray(data.leaderboard)) {
+            setLeaderboard(data.leaderboard);
+            localStorage.setItem(
+              "tuanna_quiz_leaderboard",
+              JSON.stringify(data.leaderboard)
+            );
+          }
+        }
+      } catch (err) {
+        console.error("Leaderboard API Sync Error:", err);
+        // Fallback to local storage
+        const localStr = localStorage.getItem("tuanna_quiz_leaderboard");
+        if (localStr) {
+          try {
+            const parsed = JSON.parse(localStr);
+            if (Array.isArray(parsed)) setLeaderboard(parsed);
+          } catch (e) {
+            console.error(e);
+          }
+        }
+      } finally {
+        setIsLoadingLeaderboard(false);
+      }
+    };
 
-      currentLeaderboard.push(newEntry);
-      // Sort by highest score first
-      currentLeaderboard.sort((a, b) => b.score - a.score);
-      sessionStorage.setItem(sessionKey, "true");
-    }
-
-    // Always update localStorage with the cleaned leaderboard
-    localStorage.setItem("tuanna_quiz_leaderboard", JSON.stringify(currentLeaderboard));
-    setLeaderboard(currentLeaderboard);
+    syncGlobalLeaderboard();
 
     // Fire confetti for scores >= 50
     if (percentage >= 50) {

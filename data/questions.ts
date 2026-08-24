@@ -101,10 +101,10 @@ export const QUESTIONS: Question[] = [
   {
     id: 11,
     question: "Hangisi Tuanna'nın kuzenlerinden birinin adı değildir?",
-    options: ["Duru Erva", "Sarp Arın", "İsmail Aras", "Zeynep"],
-    correctAnswer: 3, // d -> Zeynep
+    options: ["Duru Erva", "Sarp Arın", "İsmail Aras", "Elif Su"],
+    correctAnswer: 3, // d -> Elif Su
     category: "Kuzenler",
-    explanation: "Zeynep, Tuanna'nın kuzenleri arasında yer almaz."
+    explanation: "Elif Su, Tuanna'nın kuzenleri arasında yer almaz."
   },
   {
     id: 12,
