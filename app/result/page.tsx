@@ -75,12 +75,22 @@ export default function ResultPage() {
     const score = correctCount * 5; // Out of 100
     const percentage = Math.round((correctCount / totalQuestions) * 100);
 
-    // Read existing leaderboard
+    // Read existing leaderboard and filter out test names ("Şeyma", "Tuanna")
     const existingLeaderboardStr = localStorage.getItem("tuanna_quiz_leaderboard");
     let currentLeaderboard: LeaderboardEntry[] = [];
     if (existingLeaderboardStr) {
       try {
-        currentLeaderboard = JSON.parse(existingLeaderboardStr);
+        const parsed = JSON.parse(existingLeaderboardStr);
+        if (Array.isArray(parsed)) {
+          currentLeaderboard = parsed.filter((entry) => {
+            const lowerName = (entry.fullName || "").toLowerCase();
+            return (
+              !lowerName.includes("şeyma") &&
+              !lowerName.includes("seyma") &&
+              !lowerName.includes("tuanna")
+            );
+          });
+        }
       } catch (e) {
         console.error(e);
       }
@@ -109,11 +119,11 @@ export default function ResultPage() {
       currentLeaderboard.push(newEntry);
       // Sort by highest score first
       currentLeaderboard.sort((a, b) => b.score - a.score);
-
-      localStorage.setItem("tuanna_quiz_leaderboard", JSON.stringify(currentLeaderboard));
       sessionStorage.setItem(sessionKey, "true");
     }
 
+    // Always update localStorage with the cleaned leaderboard
+    localStorage.setItem("tuanna_quiz_leaderboard", JSON.stringify(currentLeaderboard));
     setLeaderboard(currentLeaderboard);
 
     // Fire confetti for scores >= 50
