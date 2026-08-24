@@ -14,7 +14,7 @@ export default function QuizPage() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const savedName = localStorage.getItem("tuanna_quiz_username");
+    const savedName = localStorage.getItem("tuanna_quiz_fullname") || localStorage.getItem("tuanna_quiz_username");
     if (!savedName) {
       router.push("/");
       return;
@@ -37,7 +37,7 @@ export default function QuizPage() {
       }
     }
     setIsLoaded(true);
-  }, [router]);
+  }, [router, currentIndex]);
 
   // Sync selectedOption state when step changes
   useEffect(() => {
@@ -51,7 +51,7 @@ export default function QuizPage() {
   if (!isLoaded) return null;
 
   const currentQuestion = QUESTIONS[currentIndex];
-  const totalQuestions = QUESTIONS.length;
+  const totalQuestions = QUESTIONS.length; // 20
   const progressPercentage = Math.round(((currentIndex + 1) / totalQuestions) * 100);
   const optionLabels = ["A", "B", "C", "D"];
 
@@ -69,7 +69,7 @@ export default function QuizPage() {
     if (currentIndex < totalQuestions - 1) {
       setCurrentIndex((prev) => prev + 1);
     } else {
-      // Finished all questions -> Save and go to results
+      // Finished all 20 questions -> Save and go to results
       localStorage.setItem("tuanna_quiz_answers", JSON.stringify(userAnswers));
       router.push("/result");
     }
@@ -98,8 +98,8 @@ export default function QuizPage() {
       {/* Progress Bar Container */}
       <div className="glass-card rounded-2xl p-4 border border-white/10 space-y-2">
         <div className="flex justify-between items-center text-xs font-semibold">
-          <span className="text-gray-300">İlerleme Durumu</span>
-          <span className="text-pink-400 font-bold">{currentIndex + 1} / {totalQuestions} ({progressPercentage}%)</span>
+          <span className="text-gray-300">İlerleme Durumu (Her soru 5 Puan)</span>
+          <span className="text-pink-400 font-bold">{currentIndex + 1} / {totalQuestions} (%{progressPercentage})</span>
         </div>
         <div className="w-full bg-white/5 rounded-full h-3 p-0.5 border border-white/5 overflow-hidden">
           <div
@@ -117,7 +117,7 @@ export default function QuizPage() {
           </div>
           <div className="space-y-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-pink-400">
-              Soru #{currentQuestion.id}
+              Soru #{currentQuestion.id} / {totalQuestions}
             </span>
             <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug">
               {currentQuestion.question}
